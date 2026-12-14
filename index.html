@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>RIFT RUSH — 60-Second Arena | Booth Mini Game</title>
+<meta name="description" content="Rift Rush: a 60-second booth mini game. Dodge the Rift, grab the orbs, beat the booth.">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23041a2e'/%3E%3Cpath d='M16 4 L26 16 L16 28 L6 16 Z' fill='%2300AEEF'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23fff'/%3E%3C/svg%3E">
+</head>
+<body>
+<main id="app" aria-label="Rift Rush game">
+  <div id="stage">
+    <canvas id="game" width="960" height="640" aria-label="Game arena"></canvas>
+
+    <!-- Top-right utility buttons (always >= 48px) -->
+    <div id="utility" role="group" aria-label="Game controls">
+      <button id="btn-pause" class="util-btn" type="button" aria-label="Pause game" title="Pause (P)">&#10073;&#10073;</button>
+      <button id="btn-mute" class="util-btn" type="button" aria-label="Toggle sound" title="Sound on/off">&#128266;</button>
+    </div>
+
+    <!-- Touch dash button (booth / tablet friendly) -->
+    <button id="btn-dash" type="button" aria-label="Dash">DASH</button>
+
+    <!-- Demo attract banner -->
+    <div id="demo-banner" hidden>DEMO MODE &mdash; TAP ANYWHERE TO PLAY</div>
+
+    <!-- Paused overlay -->
+    <section id="paused" class="overlay" hidden aria-label="Paused">
+      <div class="panel small">
+        <h2>PAUSED</h2>
+        <p>Take a breath, champion.</p>
+        <button id="btn-resume" class="btn primary" type="button">RESUME</button>
+        <button id="btn-quit" class="btn ghost" type="button">QUIT TO MENU</button>
+      </div>
+    </section>
+
+    <!-- Main menu overlay -->
+    <section id="menu" class="overlay" aria-label="Main menu">
+      <div class="panel menu-panel">
+        <div class="logo" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="72" height="72"><path d="M32 3 L58 32 L32 61 L6 32 Z" fill="#00AEEF"/><path d="M32 13 L48 32 L32 51 L16 32 Z" fill="#041a2e"/><circle cx="32" cy="32" r="7" fill="#fff"/></svg>
+        </div>
+        <h1>RIFT&nbsp;RUSH</h1>
+        <p class="tagline">60-SECOND ARENA &mdash; Dodge the Rift. Grab the orbs. Beat the booth.</p>
+
+        <button id="btn-play" class="btn primary huge" type="button">&#9654;&nbsp; PLAY &mdash; 60 SECONDS</button>
+
+        <div class="howto" aria-label="How to play">
+          <div class="howto-item">
+            <span class="howto-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M6 3 L19 12 L12.5 13.5 L15 20 L12.6 21 L10.2 14.3 L6.5 18 Z" fill="#7fdcff"/></svg></span>
+            <strong>MOVE</strong><span>Mouse or finger &mdash; Rifty follows you</span>
+          </div>
+          <div class="howto-item">
+            <span class="howto-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M13 2 L4 14 L11 14 L9.5 22 L20 9 L13 9 Z" fill="#ffd94d"/></svg></span>
+            <strong>DASH</strong><span>Click, tap or SPACE &mdash; dash through danger</span>
+          </div>
+          <div class="howto-item">
+            <span class="howto-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26"><circle cx="12" cy="12" r="7" fill="#00AEEF"/><circle cx="9.5" cy="9.5" r="2.2" fill="#dff6ff"/></svg></span>
+            <strong>SCORE</strong><span>Orbs + near-misses build your combo &times;8</span>
+          </div>
+        </div>
+
+        <div class="menu-cols">
+          <div class="board-box">
+            <h3>&#127942; BOOTH LEGENDS</h3>
+            <ol id="menu-board" class="board"></ol>
+          </div>
+          <div class="best-box">
+            <h3>YOUR BEST</h3>
+            <div id="menu-best" class="best-score">0</div>
+            <div id="menu-best-rank" class="best-rank">No runs yet &mdash; be the first legend.</div>
+            <div class="rank-ladder" aria-label="Rank ladder">
+              <span>Bronze 250</span><span>Gold 1,100</span><span>Diamond 2,800</span><span>Challenger 8,500</span>
+            </div>
+          </div>
+        </div>
+
+        <footer class="staff-bar" aria-label="Staff options">
+          <span class="staff-label">STAFF:</span>
+          <button id="btn-attract" class="staff-btn" type="button" aria-pressed="true">Attract demo: ON</button>
+          <button id="btn-reset-board" class="staff-btn" type="button">Reset leaderboard</button>
+          <span class="staff-note">Idle 10s &rarr; demo plays itself &middot; Works offline &middot; Touch + mouse</span>
+        </footer>
+      </div>
+    </section>
+
+    <!-- Game over overlay -->
+    <section id="gameover" class="overlay" hidden aria-label="Game over">
+      <div class="panel over-panel">
+        <div id="over-kicker" class="over-kicker">TIME UP!</div>
+        <div id="over-rank-badge" class="rank-badge">GOLD</div>
+        <div id="over-score" class="over-score">0</div>
+        <div id="over-best-note" class="over-best-note"></div>
+        <div class="over-stats" aria-label="Run statistics">
+          <div><strong id="stat-orbs">0</strong><span>Orbs</span></div>
+          <div><strong id="stat-combo">0</strong><span>Best combo</span></div>
+          <div><strong id="stat-dodges">0</strong><span>Near misses</span></div>
+          <div><strong id="stat-dashes">0</strong><span>Dashes</span></div>
+        </div>
+
+        <form id="save-score" class="save-score" hidden>
+          <label for="player-name">&#127942; TOP 5! Enter your booth name:</label>
+          <div class="save-row">
+            <input id="player-name" type="text" maxlength="12" autocomplete="off" placeholder="YOUR NAME" aria-label="Your name for the leaderboard">
+            <button id="btn-save" class="btn primary" type="submit">SAVE</button>
+          </div>
+        </form>
+
+        <div class="board-box wide">
+          <h3>&#127942; BOOTH LEGENDS</h3>
+          <ol id="over-board" class="board"></ol>
+        </div>
+
+        <button id="btn-again" class="btn primary huge" type="button">&#8635;&nbsp; PLAY AGAIN</button>
+        <button id="btn-menu" class="btn ghost" type="button">MENU</button>
+        <p class="photo-hint">&#128248; Screenshot your rank &mdash; share it at the booth!</p>
+        <p id="over-reset-note" class="reset-note"></p>
+      </div>
+    </section>
+  </div>
+  <p class="foot">RIFT RUSH &mdash; an original booth mini game. No installs, no accounts: open <code>index.html</code> and play. Keyboard: WASD/arrows + SPACE also work.</p>
+</main>
+<script src="game.js"></script>
+</body>
+</html>
